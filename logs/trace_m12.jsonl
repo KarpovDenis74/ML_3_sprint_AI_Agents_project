@@ -1,0 +1,8 @@
+{"ts": "2026-12-15T21:58:33.347440+00:00", "event": "request", "request_id": "m12", "text": "Считая от 2026-08-10, какая дата через 3 рабочих дня?"}
+{"ts": "2026-12-15T21:58:33.347538+00:00", "event": "input_guardrail", "request_id": "m12", "status": "allow", "reason": "обращение в компетенции ассистента"}
+{"ts": "2026-12-15T21:58:35.332192+00:00", "event": "api_call", "request_id": "m12", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 1.9804}
+{"ts": "2026-12-15T21:58:35.332381+00:00", "event": "thought", "request_id": "m12", "step": 1, "name": "business_days_after", "text": ""}
+{"ts": "2026-12-15T21:58:35.332549+00:00", "event": "tool_guardrail", "request_id": "m12", "step": 1, "name": "business_days_after", "status": "allow", "reason": "проверка пройдена"}
+{"ts": "2026-12-15T21:58:35.332657+00:00", "event": "observation", "request_id": "m12", "step": 1, "name": "business_days_after", "result": {"date": "2026-08-13", "text": "13 августа 2026", "note": null, "source": "isdayoff", "start_date": "2026-08-10"}}
+{"ts": "2026-12-15T21:58:36.021284+00:00", "event": "api_call", "request_id": "m12", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.6885}
+{"ts": "2026-12-15T21:58:36.021928+00:00", "event": "answer", "request_id": "m12", "decision": "answer", "text": "Дата через 3 рабочих дня после 2026-08-10 будет 2026-08-13.\nДата через рабочие дни: 13 августа 2026, 2026-08-13.", "steps": 2, "tool_calls": 1}

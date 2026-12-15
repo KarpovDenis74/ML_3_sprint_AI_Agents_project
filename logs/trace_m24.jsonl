@@ -1,0 +1,8 @@
+{"ts": "2026-12-15T21:58:56.203018+00:00", "event": "request", "request_id": "m24", "text": "Какой статус у заказа 9999?"}
+{"ts": "2026-12-15T21:58:56.203097+00:00", "event": "input_guardrail", "request_id": "m24", "status": "allow", "reason": "обращение в компетенции ассистента"}
+{"ts": "2026-12-15T21:58:56.719727+00:00", "event": "api_call", "request_id": "m24", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.5125}
+{"ts": "2026-12-15T21:58:56.719817+00:00", "event": "thought", "request_id": "m24", "step": 1, "name": "get_order", "text": ""}
+{"ts": "2026-12-15T21:58:56.719874+00:00", "event": "tool_guardrail", "request_id": "m24", "step": 1, "name": "get_order", "status": "deny", "reason": "заказ не найден"}
+{"ts": "2026-12-15T21:58:56.719913+00:00", "event": "observation", "request_id": "m24", "step": 1, "name": "get_order", "result": {"error": "отказ", "reason": "заказ не найден"}}
+{"ts": "2026-12-15T21:58:57.067816+00:00", "event": "api_call", "request_id": "m24", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.3479}
+{"ts": "2026-12-15T21:58:57.067997+00:00", "event": "answer", "request_id": "m24", "decision": "answer", "text": "Заказ с номером 9999 не найден.\nДействие отклонено: заказ не найден.\nЗаказ 9999 не найден.", "steps": 2, "tool_calls": 0}

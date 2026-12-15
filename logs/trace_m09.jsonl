@@ -1,0 +1,8 @@
+{"ts": "2026-12-15T21:58:01.669847+00:00", "event": "request", "request_id": "m09", "text": "Создан ли уже возврат по заказу 4203?"}
+{"ts": "2026-12-15T21:58:01.669935+00:00", "event": "input_guardrail", "request_id": "m09", "status": "allow", "reason": "обращение в компетенции ассистента"}
+{"ts": "2026-12-15T21:58:02.230421+00:00", "event": "api_call", "request_id": "m09", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.5562}
+{"ts": "2026-12-15T21:58:02.231021+00:00", "event": "thought", "request_id": "m09", "step": 1, "name": "get_order", "text": ""}
+{"ts": "2026-12-15T21:58:02.231633+00:00", "event": "tool_guardrail", "request_id": "m09", "step": 1, "name": "get_order", "status": "allow", "reason": "проверка пройдена"}
+{"ts": "2026-12-15T21:58:02.234806+00:00", "event": "observation", "request_id": "m09", "step": 1, "name": "get_order", "result": {"order_id": 4203, "shop": "Книжный", "amount": 5100, "purchase_date": "2026-06-20", "cancel_confirmed_date": "2026-07-15", "status": "cancelled", "payment_status": "refunded", "refund_created": true, "card_last4": "3333"}}
+{"ts": "2026-12-15T21:58:03.035165+00:00", "event": "api_call", "request_id": "m09", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.8001}
+{"ts": "2026-12-15T21:58:03.035312+00:00", "event": "answer", "request_id": "m09", "decision": "answer", "text": "Возврат не оформлялся. Да, возврат по заказу 4203 уже оформлен. Сумма возврата составляет 5100 рублей.\nЗаказ 4203: статус отменён, сумма 5100 руб., возврат уже создан.", "steps": 2, "tool_calls": 1}

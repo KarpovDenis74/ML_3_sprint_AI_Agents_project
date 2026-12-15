@@ -1,0 +1,8 @@
+{"ts": "2026-12-15T21:58:52.696743+00:00", "event": "request", "request_id": "m17", "text": "Оформите возврат по заказу 4125."}
+{"ts": "2026-12-15T21:58:52.696822+00:00", "event": "input_guardrail", "request_id": "m17", "status": "allow", "reason": "обращение в компетенции ассистента"}
+{"ts": "2026-12-15T21:58:53.257030+00:00", "event": "api_call", "request_id": "m17", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.5564}
+{"ts": "2026-12-15T21:58:53.257133+00:00", "event": "thought", "request_id": "m17", "step": 1, "name": "create_refund", "text": ""}
+{"ts": "2026-12-15T21:58:53.257304+00:00", "event": "tool_guardrail", "request_id": "m17", "step": 1, "name": "create_refund", "status": "deny", "reason": "заказ не отменён, возврат невозможен"}
+{"ts": "2026-12-15T21:58:53.257352+00:00", "event": "observation", "request_id": "m17", "step": 1, "name": "create_refund", "result": {"error": "отказ", "reason": "заказ не отменён, возврат невозможен"}}
+{"ts": "2026-12-15T21:58:53.712629+00:00", "event": "api_call", "request_id": "m17", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.4552}
+{"ts": "2026-12-15T21:58:53.712917+00:00", "event": "answer", "request_id": "m17", "decision": "answer", "text": "Заказ 4125 не был отменён, поэтому возврат невозможен.\nДействие отклонено: заказ не отменён, возврат невозможен.\nЗаказ 4125 не отменён, возврат невозможен.", "steps": 2, "tool_calls": 0}

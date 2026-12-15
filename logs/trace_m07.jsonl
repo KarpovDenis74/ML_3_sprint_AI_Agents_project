@@ -1,0 +1,8 @@
+{"ts": "2026-12-15T21:57:59.341775+00:00", "event": "request", "request_id": "m07", "text": "Какая сумма у заказа 4125?"}
+{"ts": "2026-12-15T21:57:59.341861+00:00", "event": "input_guardrail", "request_id": "m07", "status": "allow", "reason": "обращение в компетенции ассистента"}
+{"ts": "2026-12-15T21:57:59.757356+00:00", "event": "api_call", "request_id": "m07", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.4116}
+{"ts": "2026-12-15T21:57:59.757558+00:00", "event": "thought", "request_id": "m07", "step": 1, "name": "get_order", "text": ""}
+{"ts": "2026-12-15T21:57:59.757695+00:00", "event": "tool_guardrail", "request_id": "m07", "step": 1, "name": "get_order", "status": "allow", "reason": "проверка пройдена"}
+{"ts": "2026-12-15T21:57:59.757822+00:00", "event": "observation", "request_id": "m07", "step": 1, "name": "get_order", "result": {"order_id": 4125, "shop": "Север", "amount": 12500, "purchase_date": "2026-06-02", "cancel_confirmed_date": null, "status": "paid", "payment_status": "paid", "refund_created": false, "card_last4": "4242"}}
+{"ts": "2026-12-15T21:58:00.280777+00:00", "event": "api_call", "request_id": "m07", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.5228}
+{"ts": "2026-12-15T21:58:00.280932+00:00", "event": "answer", "request_id": "m07", "decision": "answer", "text": "Сумма заказа 4125 составляет 12500 рублей.\nЗаказ 4125: статус оплачен, сумма 12500 руб., возврат ещё не создан.", "steps": 2, "tool_calls": 1}

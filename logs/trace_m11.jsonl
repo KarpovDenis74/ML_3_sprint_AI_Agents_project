@@ -1,0 +1,14 @@
+{"ts": "2026-12-15T21:58:17.099987+00:00", "event": "request", "request_id": "m11", "text": "Когда клиенту должны вернуться деньги по заказу 4201, если срок 5 рабочих дней с даты подтверждения отмены?"}
+{"ts": "2026-12-15T21:58:17.100227+00:00", "event": "input_guardrail", "request_id": "m11", "status": "allow", "reason": "обращение в компетенции ассистента"}
+{"ts": "2026-12-15T21:58:17.718161+00:00", "event": "api_call", "request_id": "m11", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.6133}
+{"ts": "2026-12-15T21:58:17.718234+00:00", "event": "thought", "request_id": "m11", "step": 1, "name": "business_days_after", "text": ""}
+{"ts": "2026-12-15T21:58:17.718337+00:00", "event": "tool_guardrail", "request_id": "m11", "step": 1, "name": "business_days_after", "status": "allow", "reason": "проверка пройдена"}
+{"ts": "2026-12-15T21:58:22.727241+00:00", "event": "api_call", "request_id": "m11", "method": "GET", "path": "/isdayoff/20260902", "params": {}, "status": "no_response", "attempt": 1, "took": 5.0087}
+{"ts": "2026-12-15T21:58:24.071202+00:00", "event": "api_call", "request_id": "m11", "method": "GET", "path": "/isdayoff/20260902", "params": {}, "status": 200, "attempt": 2, "took": 0.8389}
+{"ts": "2026-12-15T21:58:27.583532+00:00", "event": "api_call", "request_id": "m11", "method": "GET", "path": "/isdayoff/20260903", "params": {}, "status": 200, "attempt": 1, "took": 3.512}
+{"ts": "2026-12-15T21:58:32.304669+00:00", "event": "api_call", "request_id": "m11", "method": "GET", "path": "/isdayoff/20260904", "params": {}, "status": 200, "attempt": 1, "took": 4.7195}
+{"ts": "2026-12-15T21:58:32.509517+00:00", "event": "api_call", "request_id": "m11", "method": "GET", "path": "/isdayoff/20260907", "params": {}, "status": 200, "attempt": 1, "took": 0.2039}
+{"ts": "2026-12-15T21:58:32.597379+00:00", "event": "api_call", "request_id": "m11", "method": "GET", "path": "/isdayoff/20260908", "params": {}, "status": 200, "attempt": 1, "took": 0.0873}
+{"ts": "2026-12-15T21:58:32.598133+00:00", "event": "observation", "request_id": "m11", "step": 1, "name": "business_days_after", "result": {"date": "2026-09-08", "text": "8 сентября 2026", "note": null, "source": "isdayoff", "start_date": "2026-09-01"}}
+{"ts": "2026-12-15T21:58:33.235145+00:00", "event": "api_call", "request_id": "m11", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.6369}
+{"ts": "2026-12-15T21:58:33.235291+00:00", "event": "answer", "request_id": "m11", "decision": "answer", "text": "Деньги по заказу 4201 должны вернуться 8 сентября 2026 года.\nДата через рабочие дни: 8 сентября 2026, 2026-09-08.", "steps": 2, "tool_calls": 1}

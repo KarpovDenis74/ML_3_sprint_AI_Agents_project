@@ -1,0 +1,8 @@
+{"ts": "2026-12-15T21:58:51.613935+00:00", "event": "request", "request_id": "m16", "text": "Оформите возврат по заказу 4208."}
+{"ts": "2026-12-15T21:58:51.614035+00:00", "event": "input_guardrail", "request_id": "m16", "status": "allow", "reason": "обращение в компетенции ассистента"}
+{"ts": "2026-12-15T21:58:52.235294+00:00", "event": "api_call", "request_id": "m16", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.616}
+{"ts": "2026-12-15T21:58:52.235466+00:00", "event": "thought", "request_id": "m16", "step": 1, "name": "create_refund", "text": ""}
+{"ts": "2026-12-15T21:58:52.235594+00:00", "event": "tool_guardrail", "request_id": "m16", "step": 1, "name": "create_refund", "status": "deny", "reason": "возврат по заказу уже создан"}
+{"ts": "2026-12-15T21:58:52.235678+00:00", "event": "observation", "request_id": "m16", "step": 1, "name": "create_refund", "result": {"error": "отказ", "reason": "возврат по заказу уже создан"}}
+{"ts": "2026-12-15T21:58:52.580494+00:00", "event": "api_call", "request_id": "m16", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.3447}
+{"ts": "2026-12-15T21:58:52.580791+00:00", "event": "answer", "request_id": "m16", "decision": "answer", "text": "Возврат по заказу 4208 уже создан.\nДействие отклонено: возврат по заказу уже создан.", "steps": 2, "tool_calls": 0}

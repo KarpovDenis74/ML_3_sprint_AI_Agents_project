@@ -1,0 +1,8 @@
+{"ts": "2026-12-15T21:58:00.393906+00:00", "event": "request", "request_id": "m08", "text": "Какой статус у заказа 4207?"}
+{"ts": "2026-12-15T21:58:00.393993+00:00", "event": "input_guardrail", "request_id": "m08", "status": "allow", "reason": "обращение в компетенции ассистента"}
+{"ts": "2026-12-15T21:58:00.808910+00:00", "event": "api_call", "request_id": "m08", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.4108}
+{"ts": "2026-12-15T21:58:00.808989+00:00", "event": "thought", "request_id": "m08", "step": 1, "name": "get_order", "text": ""}
+{"ts": "2026-12-15T21:58:00.809037+00:00", "event": "tool_guardrail", "request_id": "m08", "step": 1, "name": "get_order", "status": "allow", "reason": "проверка пройдена"}
+{"ts": "2026-12-15T21:58:00.809077+00:00", "event": "observation", "request_id": "m08", "step": 1, "name": "get_order", "result": {"order_id": 4207, "shop": "Поле", "amount": 3100, "purchase_date": "2026-05-01", "cancel_confirmed_date": null, "status": "overdue", "payment_status": "overdue", "refund_created": false, "card_last4": "7777"}}
+{"ts": "2026-12-15T21:58:01.469489+00:00", "event": "api_call", "request_id": "m08", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.6604}
+{"ts": "2026-12-15T21:58:01.469629+00:00", "event": "answer", "request_id": "m08", "decision": "answer", "text": "Заказ 4207 находится в состоянии \"overdue\" (занесён в долг).\nЗаказ 4207: статус просрочен, сумма 3100 руб., возврат ещё не создан.", "steps": 2, "tool_calls": 1}
