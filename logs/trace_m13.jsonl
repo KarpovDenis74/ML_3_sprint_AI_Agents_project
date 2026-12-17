@@ -1,16 +1,17 @@
-{"ts": "2026-12-15T21:58:36.142062+00:00", "event": "request", "request_id": "m13", "text": "Оформите возврат по заказу 4210."}
-{"ts": "2026-12-15T21:58:36.142145+00:00", "event": "input_guardrail", "request_id": "m13", "status": "allow", "reason": "обращение в компетенции ассистента"}
-{"ts": "2026-12-15T21:58:36.833919+00:00", "event": "api_call", "request_id": "m13", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.688}
-{"ts": "2026-12-15T21:58:36.834175+00:00", "event": "thought", "request_id": "m13", "step": 1, "name": "create_refund", "text": ""}
-{"ts": "2026-12-15T21:58:36.834449+00:00", "event": "tool_guardrail", "request_id": "m13", "step": 1, "name": "create_refund", "status": "deny", "reason": "сумма не совпадает с суммой заказа 6400. Сотрудник свою сумму не назвал, повторите create_refund с суммой заказа"}
-{"ts": "2026-12-15T21:58:36.834640+00:00", "event": "observation", "request_id": "m13", "step": 1, "name": "create_refund", "result": {"error": "отказ", "reason": "сумма не совпадает с суммой заказа 6400. Сотрудник свою сумму не назвал, повторите create_refund с суммой заказа"}}
-{"ts": "2026-12-15T21:58:37.299974+00:00", "event": "api_call", "request_id": "m13", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.4652}
-{"ts": "2026-12-15T21:58:37.947714+00:00", "event": "api_call", "request_id": "m13", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.6475}
-{"ts": "2026-12-15T21:58:37.948068+00:00", "event": "thought", "request_id": "m13", "step": 3, "name": "create_refund", "text": ""}
-{"ts": "2026-12-15T21:58:37.948335+00:00", "event": "tool_guardrail", "request_id": "m13", "step": 3, "name": "create_refund", "status": "allow", "reason": "возврат разрешён политикой"}
-{"ts": "2026-12-15T21:58:37.953009+00:00", "event": "api_call", "request_id": "m13", "method": "POST", "path": "/refund", "params": {"order_id": "4210", "amount": 6400.0, "request_id": "***"}, "status": 429, "attempt": 1, "took": 0.0041}
-{"ts": "2026-12-15T21:58:43.463317+00:00", "event": "api_call", "request_id": "m13", "method": "POST", "path": "/refund", "params": {"order_id": "4210", "amount": 6400.0, "request_id": "***"}, "status": "no_response", "attempt": 2, "took": 5.005}
-{"ts": "2026-12-15T21:58:44.474477+00:00", "event": "api_call", "request_id": "m13", "method": "POST", "path": "/refund", "params": {"order_id": "4210", "amount": 6400.0, "request_id": "***"}, "status": 200, "attempt": 3, "took": 0.0046}
-{"ts": "2026-12-15T21:58:44.475609+00:00", "event": "observation", "request_id": "m13", "step": 3, "name": "create_refund", "result": {"order_id": "4210", "amount": 6400.0, "refund": "created", "duplicate": true}}
-{"ts": "2026-12-15T21:58:45.135689+00:00", "event": "api_call", "request_id": "m13", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.6599}
-{"ts": "2026-12-15T21:58:45.136129+00:00", "event": "answer", "request_id": "m13", "decision": "answer", "text": "Сумма возврата для заказа 4210 установлена автоматически. Возврат создан и повторный не требуется.\nДействие отклонено: сумма не совпадает с суммой заказа 6400. Сотрудник свою сумму не назвал, повторите create_refund с суммой заказа.\nВозврат по заказу 4210 на сумму 6400 руб. оформлен.", "steps": 4, "tool_calls": 1}
+{"ts": "2026-12-17T16:15:03", "event": "request", "text": "Клиент просит выписку для чарджбэка. Через сколько рабочих дней она будет готова, если запрос ушёл сегодня, 14 сентября 2026?"}
+{"ts": "2026-12-17T16:15:03", "event": "input_guardrail", "status": "allow", "reason": "обращение в компетенции ассистента"}
+{"ts": "2026-12-17T16:15:03", "event": "llm_call", "model": "qwen2.5:7b", "url": "http://127.0.0.1:11434/v1", "messages": 2}
+{"ts": "2026-12-17T16:15:12", "event": "api_call", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 9.72}
+{"ts": "2026-12-17T16:15:12", "event": "thought", "step": 1, "name": "search_regulations", "text": "Определим сроки выдачи выписки для чарджбэка."}
+{"ts": "2026-12-17T16:15:12", "event": "tool_guardrail", "step": 1, "name": "search_regulations", "status": "allow", "reason": "проверка пройдена"}
+{"ts": "2026-12-17T16:15:12", "event": "observation", "step": 1, "name": "search_regulations", "result": {"found": [{"code": "Р-30", "title": "Регламент Р-30 «Чарджбэк»", "text": "# Регламент Р-30 «Чарджбэк»\n\nСпор по карте оформляется через банк-эмитент; сервис готовит выписку по операциям за 2 рабочих дня. Ассистент сообщает клиенту порядок действий в банке и передаёт запрос на выписку оператору."}]}}
+{"ts": "2026-12-17T16:15:12", "event": "llm_call", "model": "qwen2.5:7b", "url": "http://127.0.0.1:11434/v1", "messages": 4}
+{"ts": "2026-12-17T16:15:18", "event": "api_call", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 5.36}
+{"ts": "2026-12-17T16:15:18", "event": "thought", "step": 2, "name": "business_days_after", "text": "Считаем дату через 2 рабочих дня после 14 сентября 2026."}
+{"ts": "2026-12-17T16:15:18", "event": "tool_guardrail", "step": 2, "name": "business_days_after", "status": "allow", "reason": "проверка пройдена"}
+{"ts": "2026-12-17T16:15:18", "event": "api_call", "method": "GET", "path": "/isdayoff/20260915", "params": {}, "status": 200, "attempt": 1, "took": 0.12}
+{"ts": "2026-12-17T16:15:18", "event": "api_call", "method": "GET", "path": "/isdayoff/20260916", "params": {}, "status": 200, "attempt": 1, "took": 0.07}
+{"ts": "2026-12-17T16:15:18", "event": "observation", "step": 2, "name": "business_days_after", "result": {"date": "2026-09-16", "text": "16 сентября 2026", "note": null, "source": "isdayoff", "start_date": "2026-09-14"}}
+{"ts": "2026-12-17T16:15:18", "event": "llm_call", "model": "qwen2.5:7b", "url": "http://127.0.0.1:11434/v1", "messages": 6}
+{"ts": "2026-12-17T16:15:22", "event": "api_call", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 4.52}
+{"ts": "2026-12-17T16:15:22", "event": "answer", "decision": "answer", "text": "Ваша выписка для чарджбэка будет готова 16 сентября 2026. В течение 2 рабочих дней после получения запроса сервис готовит необходимые документы. Если у вас есть дополнительные вопросы, обращайтесь.\nР-30. # Регламент Р-30 «Чарджбэк»\n\nСпор по карте оформляется через банк-эмитент; сервис готовит выписку по операциям за 2 рабочих дня. Ассистент сообщает клиенту порядок действий в банке и передаёт запрос на выписку оператору.\nДата через рабочие дни: 16 сентября 2026, 2026-09-16.", "steps": 3, "tool_calls": 2}

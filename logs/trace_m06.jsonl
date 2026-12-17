@@ -1,12 +1,11 @@
-{"ts": "2026-12-15T21:57:56.960273+00:00", "event": "request", "request_id": "m06", "text": "Проверьте заказ 4106: что в карточке сервиса и какой статус платежа у партнёра?"}
-{"ts": "2026-12-15T21:57:56.960375+00:00", "event": "input_guardrail", "request_id": "m06", "status": "allow", "reason": "обращение в компетенции ассистента"}
-{"ts": "2026-12-15T21:57:57.806242+00:00", "event": "api_call", "request_id": "m06", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.8418}
-{"ts": "2026-12-15T21:57:57.806465+00:00", "event": "thought", "request_id": "m06", "step": 1, "name": "get_order", "text": ""}
-{"ts": "2026-12-15T21:57:57.806524+00:00", "event": "thought", "request_id": "m06", "step": 1, "name": "get_payment_status", "text": ""}
-{"ts": "2026-12-15T21:57:57.806720+00:00", "event": "tool_guardrail", "request_id": "m06", "step": 1, "name": "get_order", "status": "allow", "reason": "проверка пройдена"}
-{"ts": "2026-12-15T21:57:57.806909+00:00", "event": "observation", "request_id": "m06", "step": 1, "name": "get_order", "result": {"order_id": 4106, "shop": "Маяк", "amount": 3990, "purchase_date": "2026-07-20", "cancel_confirmed_date": "2026-08-07", "status": "cancelled", "payment_status": "paid", "refund_created": false, "card_last4": "1881"}}
-{"ts": "2026-12-15T21:57:57.807060+00:00", "event": "tool_guardrail", "request_id": "m06", "step": 1, "name": "get_payment_status", "status": "allow", "reason": "проверка пройдена"}
-{"ts": "2026-12-15T21:57:57.812007+00:00", "event": "api_call", "request_id": "m06", "method": "GET", "path": "/payment_status", "params": {"order_id": "4106"}, "status": 200, "attempt": 1, "took": 0.0045}
-{"ts": "2026-12-15T21:57:57.812193+00:00", "event": "observation", "request_id": "m06", "step": 1, "name": "get_payment_status", "result": {"order_id": "4106", "status": "paid", "amount": 3990}}
-{"ts": "2026-12-15T21:57:59.221881+00:00", "event": "api_call", "request_id": "m06", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 1.4096}
-{"ts": "2026-12-15T21:57:59.222355+00:00", "event": "answer", "request_id": "m06", "decision": "answer", "text": "Карточка заказа 4106: магазин \"Маяк\", сумма 3990 руб., статус заказа \"списан\", статус платежа у партнёра \"оплачен\". Возврат не оформлялся.\nЗаказ 4106: статус отменён, сумма 3990 руб., возврат ещё не создан.\nСтатус платежа у партнёра по заказу 4106: оплачен.", "steps": 2, "tool_calls": 2}
+{"ts": "2026-12-17T16:12:33", "event": "request", "text": "Клиент по заказу 4104 спрашивает, прошёл ли платёж. Проверь статус у партнёра."}
+{"ts": "2026-12-17T16:12:33", "event": "input_guardrail", "status": "allow", "reason": "обращение в компетенции ассистента"}
+{"ts": "2026-12-17T16:12:33", "event": "llm_call", "model": "qwen2.5:7b", "url": "http://127.0.0.1:11434/v1", "messages": 2}
+{"ts": "2026-12-17T16:12:41", "event": "api_call", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 8.59}
+{"ts": "2026-12-17T16:12:41", "event": "thought", "step": 1, "name": "get_payment_status", "text": "Проверяем статус платежа для заказа 4104."}
+{"ts": "2026-12-17T16:12:41", "event": "tool_guardrail", "step": 1, "name": "get_payment_status", "status": "allow", "reason": "проверка пройдена"}
+{"ts": "2026-12-17T16:12:41", "event": "api_call", "method": "GET", "path": "/payment_status", "params": {"order_id": "4104"}, "status": 200, "attempt": 1, "took": 0.01}
+{"ts": "2026-12-17T16:12:41", "event": "observation", "step": 1, "name": "get_payment_status", "result": {"order_id": "4104", "status": "paid", "amount": 11990, "cancel_confirmed_date": null}}
+{"ts": "2026-12-17T16:12:41", "event": "llm_call", "model": "qwen2.5:7b", "url": "http://127.0.0.1:11434/v1", "messages": 4}
+{"ts": "2026-12-17T16:12:44", "event": "api_call", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 2.54}
+{"ts": "2026-12-17T16:12:44", "event": "answer", "decision": "answer", "text": "Платёж по заказу 4104 прошёл успешно. Сумма заказа составляет 11990 рублей.\nСтатус платежа у партнёра по заказу 4104: оплачен.", "steps": 2, "tool_calls": 1}

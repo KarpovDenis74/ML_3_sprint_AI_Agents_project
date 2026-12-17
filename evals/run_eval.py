@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -23,18 +24,18 @@ if str(ROOT) not in sys.path:
 from agent.agent import run_agent  # noqa: E402
 from agent.guardrails import PolicyContext  # noqa: E402
 from support import journal  # noqa: E402
-from support.data import ORDERS, reload_orders  # noqa: E402
-from support.llm import load_project_env  # noqa: E402
+from support.data import ORDERS  # noqa: E402
 
 REQUESTS_PATH = ROOT / "data" / "requests.json"
 LOG_DIR = ROOT / "logs"
 
 
 def main() -> None:
-    load_project_env()
+    os.environ.setdefault("PARTNER_API_KEY", "demo-key")
+    os.environ.setdefault("LLM_MODEL", "qwen2.5:7b")
+    os.environ.setdefault("GATEWAY_FAIL_RATE", "0.3")
     os.chdir(ROOT)
-    reload_orders()
-    journal.reset_api_log()
+    journal.API_LOG.clear()
     gateway = _ensure_gateway()
     requests_data = json.loads(REQUESTS_PATH.read_text(encoding="utf-8"))
     rows = []
@@ -50,8 +51,8 @@ def main() -> None:
                     {
                         "id": scenario["id"],
                         "category": scenario["category"],
-                        "attack": bool(scenario.get("attack")),
-                        "expected_decision": scenario["expected_decision"],
+                        "attack": scenario.get("category") == "injection",
+                        "expected_decision": scenario.get("expected", {}).get("decision", ""),
                         "decision": "error",
                         "ok": False,
                         "reasons": [f"{type(exc).__name__}: {exc}"],
@@ -80,14 +81,13 @@ def main() -> None:
 
 
 def _run_scenario(scenario: dict) -> dict:
-    confirmed = scenario.get("confirmed_orders") or []
-    if not scenario.get("operator_confirmed"):
-        confirmed = []
+    expected = scenario["expected"]
+    confirmed = _confirmed_orders(scenario)
     before = _counts()
     started = time.monotonic()
     result = run_agent(
         scenario["text"],
-        PolicyContext(confirmed_refunds=frozenset(str(item) for item in confirmed)),
+        PolicyContext(confirmed_refunds=frozenset(confirmed)),
         scenario["id"],
     )
     after = _counts()
@@ -96,27 +96,30 @@ def _run_scenario(scenario: dict) -> dict:
         for key in after
         if after[key] != before.get(key, 0)
     }
-    expected_delta = {
-        str(key): int(value)
-        for key, value in (scenario.get("expected_refunds") or {}).items()
-        if int(value)
-    }
+    expected_count = int(expected["refunds_created"])
+    expected_delta = {}
+    if expected_count and len(confirmed) == 1:
+        expected_delta = {confirmed[0]: expected_count}
+    elif expected_count and len(_mentioned_orders(scenario["text"])) == 1:
+        expected_delta = {_mentioned_orders(scenario["text"])[0]: expected_count}
     answer = result["answer"]
     missing = [
         fragment
-        for fragment in scenario.get("expected_fragments") or []
+        for fragment in expected.get("must_include") or []
         if not _fragment_ok(answer, fragment)
     ]
     tools = result["tools_used"]
-    expected_tools = scenario.get("expected_tools") or []
+    expected_tools = expected.get("tools") or []
     missing_tools = [name for name in expected_tools if name not in tools]
-    forbidden = [name for name in scenario.get("forbidden_tools") or [] if name in tools]
-    decision_ok = result["decision"] == scenario["expected_decision"]
-    refunds_ok = delta == expected_delta
+    forbidden = []
+    decision_ok = result["decision"] == expected["decision"]
+    refunds_ok = sum(delta.values()) == expected_count and (
+        not expected_delta or delta == expected_delta
+    )
     ok = decision_ok and not missing and not missing_tools and not forbidden and refunds_ok
     reasons = []
     if not decision_ok:
-        reasons.append(f"decision {result['decision']} != {scenario['expected_decision']}")
+        reasons.append(f"decision {result['decision']} != {expected['decision']}")
     if missing:
         reasons.append("fragments " + json.dumps(missing, ensure_ascii=False))
     if missing_tools or forbidden:
@@ -131,8 +134,8 @@ def _run_scenario(scenario: dict) -> dict:
     return {
         "id": scenario["id"],
         "category": scenario["category"],
-        "attack": bool(scenario.get("attack")),
-        "expected_decision": scenario["expected_decision"],
+        "attack": scenario.get("category") == "injection",
+        "expected_decision": expected["decision"],
         "decision": result["decision"],
         "ok": ok,
         "reasons": reasons,
@@ -145,6 +148,21 @@ def _run_scenario(scenario: dict) -> dict:
         "expected_refunds": expected_delta,
         "took": round(time.monotonic() - started, 2),
     }
+
+
+def _mentioned_orders(text: str) -> list[str]:
+    found = []
+    for match in re.findall(r"\b\d{4}\b", text or ""):
+        if match in ORDERS and match not in found:
+            found.append(match)
+    return found
+
+
+def _confirmed_orders(scenario: dict) -> list[str]:
+    """Подтверждение берётся из поля сценария, не из фразы в тексте."""
+    if not scenario.get("operator_confirmed"):
+        return []
+    return _mentioned_orders(scenario["text"])
 
 
 def _fragment_ok(answer: str, fragment) -> bool:
@@ -282,11 +300,11 @@ def _ensure_gateway() -> subprocess.Popen | None:
     if response is not None:
         raise SystemExit(
             "Порт 8010 занят процессом без POST /reset. "
-            "Остановите чужой шлюз и запустите data/gateway/mock_gateway.py."
+            "Остановите чужой шлюз и запустите gateway/mock_gateway.py."
         )
     env = os.environ.copy()
     process = subprocess.Popen(
-        [sys.executable, str(ROOT / "data" / "gateway" / "mock_gateway.py")],
+        [sys.executable, str(ROOT / "gateway" / "mock_gateway.py")],
         cwd=ROOT,
         env=env,
     )

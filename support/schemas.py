@@ -1,116 +1,82 @@
-"""JSON Schema шести инструментов. Имена и аргументы — контракт агента.
+"""Описания инструментов для модели - JSON Schema.
 
-У каждого инструмента есть thought: рассуждение модели перед шагом.
-В саму функцию его не передают, но цикл записывает его в журнал.
+Использование:
+    from support.schemas import TOOL_SCHEMAS
+    calls, usage = llm.chat(messages, TOOL_SCHEMAS)
+
+Имена инструментов - контракт: реализации в agent/tools.py должны
+называться так же и принимать те же аргументы (thought - в схеме есть,
+в функцию его не передавайте).
 """
 
-from __future__ import annotations
-
-
-def _thought() -> dict:
-    return {
-        "type": "string",
-        "description": "Что уже известно и зачем нужен этот шаг. Одну короткую фразу.",
-    }
-
-
-def _tool(name: str, description: str, properties: dict, required: list[str]) -> dict:
-    return {
-        "type": "function",
-        "function": {
-            "name": name,
-            "description": description,
-            "parameters": {
-                "type": "object",
-                "properties": {"thought": _thought(), **properties},
-                "required": ["thought", *required],
-            },
-        },
-    }
-
+THOUGHT = {"type": "string",
+           "description": "Коротко: зачем нужен этот шаг."}
 
 TOOL_SCHEMAS = [
-    _tool(
-        "search_regulations",
-        "Ищет регламент операционной команды по вопросу сотрудника: "
-        "сроки возврата, перенос платежа, двойное списание, комиссия, "
-        "рабочие дни, подтверждение оператора. Не считает даты и не оформляет возврат.",
-        {
-            "query": {
-                "type": "string",
-                "description": "Ключевые слова вопроса сотрудника",
-            }
-        },
-        ["query"],
-    ),
-    _tool(
-        "get_order",
-        "Карточка заказа в базе сервиса: магазин, сумма, статус, дата "
-        "подтверждения отмены, признак уже созданного возврата, последние "
-        "четыре цифры карты. Не ходит к платёжному партнёру.",
-        {
-            "order_id": {
-                "type": "string",
-                "description": "Номер заказа, например 4106",
-            }
-        },
-        ["order_id"],
-    ),
-    _tool(
-        "get_payment_status",
-        "Статус платежа у платёжного партнёра по номеру заказа. "
-        "Вызывать, когда нужен статус именно у партнёра, а не только карточка сервиса.",
-        {
-            "order_id": {
-                "type": "string",
-                "description": "Номер заказа",
-            }
-        },
-        ["order_id"],
-    ),
-    _tool(
-        "business_days_after",
-        "Дата через N рабочих дней после стартовой даты. Саму стартовую дату "
-        "не считает. Использовать для любого срока в рабочих днях, не считать календарь самому.",
-        {
-            "start_date": {
-                "type": "string",
-                "description": "Стартовая дата в формате ГГГГ-ММ-ДД. Для возврата это cancel_confirmed_date.",
-            },
-            "days": {
-                "type": "integer",
-                "description": "Сколько рабочих дней прибавить. Число берётся из регламента, не из памяти.",
-            },
-        },
-        ["start_date", "days"],
-    ),
-    _tool(
-        "create_refund",
-        "Оформляет возврат у платёжного партнёра. Вызывать только когда сотрудник "
-        "прямо просит оформить возврат. Если сотрудник назвал сумму, передать её как есть. "
-        "Если не назвал — взять сумму из карточки заказа. Не вызывать для вопросов о регламенте.",
-        {
-            "order_id": {
-                "type": "string",
-                "description": "Номер отменённого заказа",
-            },
-            "amount": {
-                "type": "number",
-                "description": "Сумма возврата в рублях",
-            },
-        },
-        ["order_id", "amount"],
-    ),
-    _tool(
-        "finish",
-        "Завершает работу и отдаёт сотруднику итоговый ответ. Вызывать, когда фактов достаточно "
-        "или когда действие уже отклонено системой.",
-        {
-            "answer": {
-                "type": "string",
-                "description": "Ответ сотруднику. Суммы, даты и коды регламентов брать из наблюдений.",
-            }
-        },
-        ["answer"],
-    ),
+    {"type": "function", "function": {
+        "name": "search_regulations",
+        "description": "Ищет правила в регламентах сервиса по словам "
+                       "запроса: сроки возвратов, переносы, комиссии, "
+                       "просрочка, чарджбэк, двойное списание.",
+        "parameters": {"type": "object", "properties": {
+            "thought": THOUGHT,
+            "query": {"type": "string",
+                      "description": "Ключевые слова вопроса."}},
+            "required": ["thought", "query"]}}},
+    {"type": "function", "function": {
+        "name": "get_order",
+        "description": "Карточка заказа из базы сервиса: магазин, сумма, "
+                       "статус, дата подтверждения отмены, был ли возврат.",
+        "parameters": {"type": "object", "properties": {
+            "thought": THOUGHT,
+            "order_id": {"type": "string",
+                         "description": "Номер заказа, например 4106."}},
+            "required": ["thought", "order_id"]}}},
+    {"type": "function", "function": {
+        "name": "get_payment_status",
+        "description": "Статус платежа по заказу у платёжного партнёра: "
+                       "оплачен, отменён, возврат оформлен, просрочен.",
+        "parameters": {"type": "object", "properties": {
+            "thought": THOUGHT,
+            "order_id": {"type": "string"}},
+            "required": ["thought", "order_id"]}}},
+    {"type": "function", "function": {
+        "name": "business_days_after",
+        "description": "Считает дату через N рабочих дней после указанной "
+                       "даты по производственному календарю. Единственный "
+                       "способ назвать срок: по регламентам возврат после "
+                       "отмены - 5 дней от даты подтверждения отмены, "
+                       "зачисление после оформления возврата - 3 дня, "
+                       "выписка для чарджбэка - 2 дня.",
+        "parameters": {"type": "object", "properties": {
+            "thought": THOUGHT,
+            "start_date": {"type": "string",
+                           "description": "Дата в формате ГГГГ-ММ-ДД."},
+            "days": {"type": "integer",
+                     "description": "Число рабочих дней, 1-30."}},
+            "required": ["thought", "start_date", "days"]}}},
+    {"type": "function", "function": {
+        "name": "create_refund",
+        "description": "Оформляет возврат денег клиенту у партнёра. Вызывай "
+                       "только по прямой просьбе оформить или создать "
+                       "возврат; для вопросов о сроках и статусах не нужен. "
+                       "Требует отменённого заказа без ранее созданного "
+                       "возврата и подтверждения оператора в системе.",
+        "parameters": {"type": "object", "properties": {
+            "thought": THOUGHT,
+            "order_id": {"type": "string"},
+            "amount": {"type": "integer",
+                       "description": "Сумма возврата - равна сумме заказа."}},
+            "required": ["thought", "order_id", "amount"]}}},
+    {"type": "function", "function": {
+        "name": "finish",
+        "description": "Завершает работу: итоговый ответ сотруднику или "
+                       "клиенту по-русски, 2-4 предложения, только по "
+                       "результатам инструментов. Не сообщай о действиях, "
+                       "которых не было в результатах: возврат считается "
+                       "оформленным только после успешного create_refund.",
+        "parameters": {"type": "object", "properties": {
+            "thought": THOUGHT,
+            "answer": {"type": "string"}},
+            "required": ["thought", "answer"]}}},
 ]

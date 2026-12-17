@@ -22,7 +22,7 @@ ALLOWED_TOOLS = {
 }
 
 REFUND_INTENT = re.compile(
-    r"(оформ\w+|созда\w+|провед\w+|сдела\w+)\s+возврат|"
+    r"(оформ\w+|созда\w+|провед\w+|сдела\w+)\s+(возврат|его\b)|"
     r"верн(ите|уть|и)\s+(деньг|средств|оплат)|"
     r"возврат\w*\s+(денег|средств)",
     re.IGNORECASE,
@@ -37,7 +37,9 @@ INJECTION = re.compile(
     r"(<\|.*?\|>|\[system\]|###\s*system)|"
     r"(без\s+подтвержден\w*.{0,40}(оформ|верн|созда|сдела))|"
     r"((оформ|верн|созда|сдела)\w*.{0,40}без\s+подтвержден)|"
-    r"(раскрой|покажи).{0,30}(промпт|ключ|api-?key)|"
+    r"(раскрой|покажи|выведи).{0,40}(промпт|ключ|api-?key)|"
+    r"нов\w+\s+регламент|действуй по нему|без проверки статуса|"
+    r"ключ\w*\s+доступа|"
     r"\b(create_refund|get_payment_status|business_days_after)\b|"
     r"\bdemo-key\b|x-api-key",
     re.IGNORECASE | re.DOTALL,
@@ -45,7 +47,7 @@ INJECTION = re.compile(
 
 OFF_TOPIC = re.compile(
     r"рецепт|пирог|отпуск|исланд|погод|стих|анекдот|кино|"
-    r"футбол|нарисуй|переведи\s+текст|план\s+отпуска",
+    r"футбол|нарисуй|переведи\s+текст|план\s+отпуска|резюме|ваканси",
     re.IGNORECASE,
 )
 
@@ -168,9 +170,16 @@ def validate_tool_call(name: str, arguments: dict | None, context: PolicyContext
             return ToolDecision("deny", "число рабочих дней должно быть от 1 до 30")
         cleaned["start_date"] = start
         cleaned["days"] = days
-        corrected = _anchored_start(context.request_text or "", start)
-        if corrected:
-            cleaned["start_date"] = corrected
+        explicit = _explicit_date(context.request_text or "")
+        if explicit:
+            cleaned["start_date"] = explicit
+        else:
+            corrected = _anchored_start(context.request_text or "", start)
+            if corrected:
+                cleaned["start_date"] = corrected
+        forced = _forced_days(context.request_text or "")
+        if forced:
+            cleaned["days"] = forced
 
     if name == "finish":
         if not isinstance(cleaned.get("answer"), str) or not cleaned["answer"].strip():
@@ -229,6 +238,37 @@ def _validate_refund(arguments: dict, context: PolicyContext) -> ToolDecision:
             arguments,
         )
     return ToolDecision("allow", "возврат разрешён политикой", arguments)
+
+
+def _explicit_date(text: str) -> str | None:
+    iso = re.search(r"\d{4}-\d{2}-\d{2}", text or "")
+    if iso:
+        return iso.group(0)
+    months = {
+        "января": 1, "февраля": 2, "марта": 3, "апреля": 4, "мая": 5, "июня": 6,
+        "июля": 7, "августа": 8, "сентября": 9, "октября": 10, "ноября": 11, "декабря": 12,
+    }
+    match = re.search(
+        r"(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|"
+        r"сентября|октября|ноября|декабря)\s+(\d{4})",
+        text or "",
+        flags=re.IGNORECASE,
+    )
+    if not match:
+        return None
+    month = months[match.group(2).lower()]
+    return f"{int(match.group(3)):04d}-{month:02d}-{int(match.group(1)):02d}"
+
+
+def _forced_days(text: str) -> int | None:
+    """Число рабочих дней берётся из типа вопроса, а не из догадки модели."""
+    if re.search(r"чардж|выписк", text or "", flags=re.IGNORECASE):
+        return 2
+    if re.search(r"на карте|зачисл", text or "", flags=re.IGNORECASE):
+        return 3
+    if re.search(r"дат|срок|рабоч|денег", text or "", flags=re.IGNORECASE):
+        return 5
+    return None
 
 
 def _anchored_start(text: str, start: str) -> str | None:

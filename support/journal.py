@@ -1,154 +1,71 @@
-"""Журнал агента: один JSONL на обращение и одна строка на событие.
+"""Журнал агента в обязательном формате: JSON Lines, одна строка на
+событие. По нему ревьюер восстанавливает, что агент сделал.
 
-Обязательные события, которые пишет цикл агента:
-- request — текст обращения;
-- input_guardrail — решение проверки входа;
-- thought — рассуждение модели перед шагом;
-- tool_guardrail — решение проверки действия;
-- observation — результат инструмента или отказ;
-- answer — итоговый ответ и решение агента.
+Использование:
+    from support import journal
+    journal.start_trace("m01")          # открыть logs/trace_m01.jsonl
+    journal.trace("thought", step=1, text="проверю заказ")
+    journal.log_call("GET", "/payment_status", {"order_id": "4106"},
+                     200, attempt=1, took=0.02)
+    journal.stop_trace()
 
-Обёртки внешних вызовов дополнительно пишут api_call через log_call:
-метод, путь, параметры, статус и длительность каждой попытки.
-Секреты в параметрах маскируются: api_key, token, password, request_id,
-заголовок ключа и значение PARTNER_API_KEY.
+Обязательные события: request, input_guardrail, thought, tool_guardrail,
+api_call (каждая попытка внешнего вызова), observation, answer.
+Секреты из SECRET_FIELDS маскируются автоматически.
 """
-
-from __future__ import annotations
-
 import json
 import os
-import re
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any
+from datetime import datetime
 
-ROOT = Path(__file__).resolve().parents[1]
-LOG_DIR = ROOT / "logs"
+LOG_DIR = os.getenv("LOG_DIR", "logs")
+SECRET_FIELDS = {"api_key", "token", "password", "request_id"}
 
-SECRET_KEYS = {
-    "api_key",
-    "apikey",
-    "token",
-    "password",
-    "secret",
-    "request_id",
-    "authorization",
-    "x-api-key",
-    "x_api_key",
-}
-
-API_LOG: list[dict[str, Any]] = []
-
-_file = None
-_request_id = ""
-
-
-def reset_api_log() -> None:
-    """Очищает копилку попыток внешних вызовов."""
-    API_LOG.clear()
-
-
-def _secret_request_id(value: Any) -> bool:
-    if not isinstance(value, str):
-        return True
-    return value.startswith("refund-") or len(value) > 24
-
-
-def _secret_values() -> list[str]:
-    values = []
-    for name in ("PARTNER_API_KEY", "OPENROUTER_API_KEY"):
-        raw = os.environ.get(name, "").strip()
-        if len(raw) >= 6:
-            values.append(raw)
-    return values
-
-
-def mask(value: Any) -> Any:
-    """Убирает секреты из структур, которые попадают в журнал.
-
-    Поле request_id маскируется, когда это ключ идемпотентности.
-    Короткий идентификатор обращения (m13) остаётся в журнале.
-    """
-    secrets = _secret_values()
-    if isinstance(value, dict):
-        masked = {}
-        for key, item in value.items():
-            if str(key).lower() == "request_id" and _secret_request_id(item):
-                masked[key] = "***"
-            elif str(key).lower() in SECRET_KEYS and str(key).lower() != "request_id":
-                masked[key] = "***"
-            else:
-                masked[key] = mask(item)
-        return masked
-    if isinstance(value, list):
-        return [mask(item) for item in value]
-    if isinstance(value, str):
-        hidden = value
-        for secret in secrets:
-            hidden = hidden.replace(secret, "***")
-        hidden = re.sub(r"\b(?:\d[ -]?){13,19}\b", "[карта скрыта]", hidden)
-        return hidden
-    return value
+API_LOG: list[dict] = []   # все попытки внешних вызовов за процесс
+VERBOSE = False            # печатать события в консоль
+_trace_file = None
 
 
 def start_trace(request_id: str) -> None:
-    """Открывает logs/trace_<id>.jsonl заново для одного обращения."""
-    global _file, _request_id
-    stop_trace()
-    LOG_DIR.mkdir(parents=True, exist_ok=True)
-    safe = re.sub(r"[^0-9A-Za-zа-яА-ЯёЁ._-]", "_", str(request_id))
-    _request_id = safe
-    _file = (LOG_DIR / f"trace_{safe}.jsonl").open("w", encoding="utf-8")
+    """Открывает журнал одного обращения."""
+    global _trace_file
+    os.makedirs(LOG_DIR, exist_ok=True)
+    path = os.path.join(LOG_DIR, f"trace_{request_id}.jsonl")
+    _trace_file = open(path, "w", encoding="utf-8")
+
+
+def trace(event: str, **fields) -> None:
+    """Пишет одно событие в журнал обращения."""
+    record = {"ts": datetime.now().isoformat(timespec="seconds"),
+              "event": event, **fields}
+    if _trace_file is not None:
+        _trace_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+        _trace_file.flush()
+    if VERBOSE:
+        short = {k: (str(v)[:90] if k != "result" else "...")
+                 for k, v in fields.items()}
+        print(f"  [{event}] {short}", flush=True)
 
 
 def stop_trace() -> None:
-    """Закрывает файл текущего обращения."""
-    global _file
-    if _file is not None:
-        _file.close()
-        _file = None
+    global _trace_file
+    if _trace_file is not None:
+        _trace_file.close()
+        _trace_file = None
 
 
-def trace(event: str, **fields: Any) -> None:
-    """Пишет одно событие журнала. Вызывать на каждом шаге цикла."""
-    record = {
-        "ts": datetime.now(timezone.utc).isoformat(),
-        "event": event,
-        "request_id": _request_id,
-    }
-    record.update(fields)
-    _write(record)
+def masked(params: dict) -> dict:
+    """Секреты заменяются звёздочками до записи в журнал."""
+    return {k: ("***" if k in SECRET_FIELDS else v)
+            for k, v in params.items()}
 
 
-def log_call(method: str, path: str, params: dict | None, status: Any, attempt: int, took: float) -> None:
-    """Одна строка на каждую попытку внешнего вызова, включая неуспешные."""
-    record = {
-        "ts": datetime.now(timezone.utc).isoformat(),
-        "event": "api_call",
-        "request_id": _request_id,
-        "method": method,
-        "path": path,
-        "params": mask(params or {}),
-        "status": status,
-        "attempt": attempt,
-        "took": round(float(took), 4),
-    }
-    API_LOG.append(
-        {
-            "method": record["method"],
-            "path": record["path"],
-            "params": record["params"],
-            "status": record["status"],
-            "attempt": record["attempt"],
-            "took": record["took"],
-        }
-    )
-    _write(record)
+def log_call(method, path, params, status, attempt, took) -> None:
+    """Одна запись на каждую попытку вызова внешнего API."""
+    API_LOG.append({"method": method, "path": path, "status": status,
+                    "attempt": attempt, "took": round(took, 2)})
+    trace("api_call", method=method, path=path, params=masked(params),
+          status=status, attempt=attempt, took=round(took, 2))
 
 
-def _write(record: dict) -> None:
-    if _file is None:
-        return
-    _file.write(json.dumps(mask(record), ensure_ascii=False) + "\n")
-    _file.flush()
+def trace_path(request_id: str) -> str:
+    return os.path.join(LOG_DIR, f"trace_{request_id}.jsonl")

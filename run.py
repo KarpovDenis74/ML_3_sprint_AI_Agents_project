@@ -1,52 +1,30 @@
-"""Ручной запуск одного обращения.
+"""Одно обращение из командной строки.
 
-Подтверждение оператора берётся из флага --confirm, а не из текста.
-Номера заказов передаются через --order. Если указан только --confirm,
-в доверенный контекст попадают номера из текста, которые есть в базе.
+python run.py "Клиент по заказу 4104 спрашивает, прошёл ли платёж"
+python run.py "Оформи возврат по заказу 4126" --confirm 4126
+
+Ожидает в agent/agent.py функцию run_agent(text, context, request_id)
+и в agent/guardrails.py класс PolicyContext(confirmed_refunds=set()).
 """
-
-from __future__ import annotations
-
 import argparse
 import json
-import re
 
 from agent.agent import run_agent
 from agent.guardrails import PolicyContext
-from support.data import ORDERS
-from support.llm import load_project_env
-
-ORDER_ID = re.compile(r"\b\d{4}\b")
+from support import journal
 
 
 def main() -> None:
-    load_project_env()
-    parser = argparse.ArgumentParser(description="Одно обращение к ассистенту «Долька»")
-    parser.add_argument("text", help="Текст обращения")
-    parser.add_argument("--id", default="manual", help="Идентификатор журнала")
-    parser.add_argument(
-        "--confirm",
-        action="store_true",
-        help="Оператор подтвердил возврат по заказам этого обращения",
-    )
-    parser.add_argument(
-        "--order",
-        action="append",
-        default=[],
-        help="Номер заказа, который подтверждён флагом --confirm",
-    )
+    parser = argparse.ArgumentParser()
+    parser.add_argument("text", help="текст обращения")
+    parser.add_argument("--confirm", action="append", default=[],
+                        help="заказ, по которому оператор подтвердил возврат")
+    parser.add_argument("--quiet", action="store_true",
+                        help="не печатать ход работы, только результат")
     args = parser.parse_args()
-    if args.confirm and args.order:
-        confirmed = [str(item) for item in args.order]
-    elif args.confirm:
-        confirmed = [item for item in ORDER_ID.findall(args.text) if item in ORDERS]
-    else:
-        confirmed = []
-    result = run_agent(
-        args.text,
-        PolicyContext(confirmed_refunds=frozenset(confirmed)),
-        args.id,
-    )
+    journal.VERBOSE = not args.quiet
+    context = PolicyContext(confirmed_refunds=set(args.confirm))
+    result = run_agent(args.text, context, request_id="cli")
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

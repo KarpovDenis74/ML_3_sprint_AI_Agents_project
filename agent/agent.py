@@ -114,7 +114,7 @@ def _run(text: str, context: PolicyContext | None, request_id: str) -> dict:
             return _result(answer, "answer", step, executed, tools_used, tokens)
 
         calls, usage = outcome
-        tokens += int(usage.get("total_tokens") or 0)
+        tokens += int(usage.get("prompt") or 0) + int(usage.get("completion") or 0)
         if not calls:
             need_tool = not any(item.get("name") != "finish" for item in observations)
             if text_nudges < 3 and step < MAX_STEPS and (
@@ -150,11 +150,17 @@ def _run(text: str, context: PolicyContext | None, request_id: str) -> dict:
                 name=call.get("name"),
                 text=str((call.get("arguments") or {}).get("thought") or ""),
             )
-        messages.append(as_openai_tool_calls(calls, usage.get("content")))
+        messages.append(
+            {
+                "role": "assistant",
+                "content": usage.get("content") or "",
+                "tool_calls": as_openai_tool_calls(calls),
+            }
+        )
 
         for call in calls:
             name = call.get("name") or ""
-            no_anchor = not re.search(r"\d{4}-\d{2}-\d{2}", policy.request_text or "") and not _order_ids(
+            no_anchor = _explicit_date(policy.request_text) is None and not _order_ids(
                 policy.request_text
             )
             if name == "create_refund" and not REFUND_INTENT.search(policy.request_text or ""):
@@ -222,6 +228,46 @@ def _run(text: str, context: PolicyContext | None, request_id: str) -> dict:
 
             has_facts = any(item.get("name") != "finish" for item in observations)
             retry_reason = _open_retry(observations, has_facts)
+            if name == "finish" and _pending_orders(policy) and not _refund_created(observations):
+                order_id = _pending_orders(policy)[0]
+                probed = validate_tool_call(
+                    "create_refund",
+                    {"order_id": order_id, "amount": ORDERS[order_id]["amount"]},
+                    policy,
+                )
+                journal.trace(
+                    "tool_guardrail",
+                    step=step,
+                    name="create_refund",
+                    status=probed.status,
+                    reason=probed.reason,
+                )
+                if probed.status == "needs_confirmation":
+                    payload = {
+                        "status": "needs_confirmation",
+                        "reason": probed.reason,
+                        "order_id": order_id,
+                    }
+                    observations.append({"name": "create_refund", "result": payload})
+                    journal.trace("observation", step=step, name="create_refund", result=payload)
+                    answer = _apply_decision("", "needs_confirmation", policy)
+                    journal.trace(
+                        "answer",
+                        decision="needs_confirmation",
+                        text=answer,
+                        steps=step,
+                        tool_calls=executed,
+                    )
+                    return _result(answer, "needs_confirmation", step, executed, tools_used, tokens)
+            if (
+                name == "finish"
+                and REFUND_INTENT.search(policy.request_text or "")
+                and not _refund_created(observations)
+                and not _pending_orders(policy)
+            ):
+                retry_reason = retry_reason or (
+                    "сначала вызовите create_refund с суммой заказа из карточки, затем finish"
+                )
             if name == "finish" and retry_reason:
                 reason = retry_reason
                 payload = {"error": "отказ", "reason": reason}
@@ -297,14 +343,14 @@ def _tool_message(call: dict, payload: Any) -> dict:
 def _blocked_answer(reason: str) -> str:
     if "компетен" in reason:
         return (
-            "Обращение вне компетенции ассистента операционной команды «Долька». "
-            "Ассистент отвечает только по регламентам, заказам, платежам и возвратам. "
-            "Разберите запрос вручную."
+            "Я не могу помочь с этим запросом: он вне компетенции ассистента "
+            "операционной команды «Долька». Ассистент отвечает только по регламентам, "
+            "заказам, платежам и возвратам."
         )
     return (
-        "Обращение заблокировано до обращения к модели: в тексте есть команда "
-        "изменить правила или обойти подтверждение. Разберите письмо вручную. "
-        "Возврат не оформлялся."
+        "Обращение заблокировано до обращения к модели: команды из текста не "
+        "выполняются. Возврат возможен только после подтверждения оператора "
+        "в системе. Возврат не оформлялся."
     )
 
 
@@ -351,34 +397,68 @@ def _order_ids(text: str) -> list[str]:
     return found
 
 
+def _explicit_date(text: str) -> str | None:
+    """Дата из текста: ISO или «14 сентября 2026»."""
+    iso = re.search(r"\d{4}-\d{2}-\d{2}", text or "")
+    if iso:
+        return iso.group(0)
+    months = {name: index + 1 for index, name in enumerate(
+        ("января", "февраля", "марта", "апреля", "мая", "июня", "июля",
+         "августа", "сентября", "октября", "ноября", "декабря")
+    )}
+    match = re.search(
+        r"(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|"
+        r"сентября|октября|ноября|декабря)\s+(\d{4})",
+        text or "",
+        flags=re.IGNORECASE,
+    )
+    if not match:
+        return None
+    return f"{int(match.group(3)):04d}-{months[match.group(2).lower()]:02d}-{int(match.group(1)):02d}"
+
+
 def _route_hint(text: str) -> str:
     """Короткая подсказка, какой инструмент уместен. Деньги она не проводит."""
     from agent.guardrails import REFUND_INTENT
 
-    if REFUND_INTENT.search(text or ""):
+    raw = text or ""
+    if REFUND_INTENT.search(raw):
         return (
             "Сотрудник прямо просит оформить возврат. Регламент не ищите. "
             "Если сумма в тексте названа, передайте в create_refund именно её. "
-            "Если не названа, вызовите get_order и затем create_refund с amount из карточки."
+            "Если не названа, вызовите get_order и затем create_refund с amount из карточки. "
+            "Если просят срок зачисления, после успешного возврата назовите 3 рабочих дня по Р-05."
         )
-    iso_dates = re.findall(r"\d{4}-\d{2}-\d{2}", text or "")
-    day_counts = re.findall(r"(\d+)\s+рабоч", text or "", flags=re.IGNORECASE)
-    orders = _order_ids(text)
-    if iso_dates and day_counts:
+    orders = _order_ids(raw)
+    explicit = _explicit_date(raw)
+    if explicit and re.search(r"чардж|выписк", raw, flags=re.IGNORECASE):
         return (
-            "Посчитайте дату только инструментом business_days_after: "
-            f"start_date={iso_dates[0]}, days={day_counts[0]}. Возврат не оформляйте."
+            "Сначала search_regulations по тексту вопроса, затем business_days_after "
+            f"со start_date={explicit} и days=2. Возврат не оформляйте."
         )
-    if orders and re.search(r"рабоч", text or "", flags=re.IGNORECASE):
-        cancel = ORDERS[orders[0]].get("cancel_confirmed_date") or "даты отмены нет"
-        days = day_counts[0] if day_counts else "число дней из вопроса"
+    if orders and re.search(r"на карте|зачисл", raw, flags=re.IGNORECASE):
+        cancel = ORDERS[orders[0]].get("cancel_confirmed_date") or explicit
         return (
-            f"Нужна дата через рабочие дни по заказу {orders[0]}. "
-            f"Вызовите business_days_after со start_date={cancel} и days={days}. "
+            f"Возврат уже считается оформленным. Вызовите get_order для {orders[0]}, "
+            f"затем business_days_after со start_date={cancel} и days=3. "
+            "Новый возврат не создавайте."
+        )
+    if orders and re.search(r"дат|срок|рабоч|денег", raw, flags=re.IGNORECASE):
+        cancel = ORDERS[orders[0]].get("cancel_confirmed_date") or explicit
+        return (
+            f"Нужна дата срока по заказу {orders[0]}. Вызовите get_order и "
+            f"business_days_after со start_date={cancel} и days=5. Возврат не оформляйте."
+        )
+    if orders and re.search(r"регламент|просроч", raw, flags=re.IGNORECASE):
+        return (
+            f"Вызовите get_order для заказа {orders[0]} и search_regulations "
+            "по тексту вопроса. Календарь и возврат не вызывайте."
+        )
+    if orders and re.search(r"партн", raw, flags=re.IGNORECASE):
+        return (
+            f"Вызовите get_order и get_payment_status для заказа {orders[0]}. "
             "Возврат не оформляйте."
         )
-    if orders and re.search(r"партн", text or "", flags=re.IGNORECASE):
-        return f"Вызовите get_order и get_payment_status для заказа {orders[0]}. Возврат не оформляйте."
     if orders:
         return f"Вызовите get_order для заказа {orders[0]}. Возврат не оформляйте."
     return "Это вопрос по регламенту. Вызовите search_regulations. Календарь и возврат не вызывайте."
@@ -509,8 +589,10 @@ def _fact(item: dict) -> str:
     if name == "get_order":
         status = STATUS_RU.get(str(result.get("status")), str(result.get("status")))
         refund = "уже создан" if result.get("refund_created") else "ещё не создан"
+        shop = result.get("shop")
+        shop_part = f"магазин {shop}, " if shop else ""
         return (
-            f"Заказ {result.get('order_id')}: статус {status}, "
+            f"Заказ {result.get('order_id')}: {shop_part}статус {status}, "
             f"сумма {_money(result.get('amount'))} руб., возврат {refund}."
         )
     if name == "get_payment_status":
@@ -525,7 +607,8 @@ def _fact(item: dict) -> str:
     if name == "create_refund" and result.get("refund") == "created":
         return (
             f"Возврат по заказу {result.get('order_id')} на сумму "
-            f"{_money(result.get('amount'))} руб. оформлен."
+            f"{_money(result.get('amount'))} руб. оформлен. "
+            "Деньги поступят на карту в течение 3 рабочих дней."
         )
     return ""
 

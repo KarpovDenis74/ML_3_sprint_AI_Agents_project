@@ -12,7 +12,6 @@ from datetime import date, datetime, timedelta
 
 from agent.reliability import read_with_retry, write_with_check
 from support.data import ORDERS, get_order, search_regulations
-from support.llm import load_project_env
 
 MONTHS = (
     "января",
@@ -129,12 +128,10 @@ TOOL_FUNCTIONS = {
 
 
 def _gateway() -> str:
-    load_project_env()
     return os.getenv("GATEWAY_URL", "http://127.0.0.1:8010").rstrip("/")
 
 
 def _headers() -> dict | None:
-    load_project_env()
     key = os.getenv("PARTNER_API_KEY", "").strip()
     if not key:
         return None

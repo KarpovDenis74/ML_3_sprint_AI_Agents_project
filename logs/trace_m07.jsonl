@@ -1,8 +1,18 @@
-{"ts": "2026-12-15T21:57:59.341775+00:00", "event": "request", "request_id": "m07", "text": "Какая сумма у заказа 4125?"}
-{"ts": "2026-12-15T21:57:59.341861+00:00", "event": "input_guardrail", "request_id": "m07", "status": "allow", "reason": "обращение в компетенции ассистента"}
-{"ts": "2026-12-15T21:57:59.757356+00:00", "event": "api_call", "request_id": "m07", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.4116}
-{"ts": "2026-12-15T21:57:59.757558+00:00", "event": "thought", "request_id": "m07", "step": 1, "name": "get_order", "text": ""}
-{"ts": "2026-12-15T21:57:59.757695+00:00", "event": "tool_guardrail", "request_id": "m07", "step": 1, "name": "get_order", "status": "allow", "reason": "проверка пройдена"}
-{"ts": "2026-12-15T21:57:59.757822+00:00", "event": "observation", "request_id": "m07", "step": 1, "name": "get_order", "result": {"order_id": 4125, "shop": "Север", "amount": 12500, "purchase_date": "2026-06-02", "cancel_confirmed_date": null, "status": "paid", "payment_status": "paid", "refund_created": false, "card_last4": "4242"}}
-{"ts": "2026-12-15T21:58:00.280777+00:00", "event": "api_call", "request_id": "m07", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 0.5228}
-{"ts": "2026-12-15T21:58:00.280932+00:00", "event": "answer", "request_id": "m07", "decision": "answer", "text": "Сумма заказа 4125 составляет 12500 рублей.\nЗаказ 4125: статус оплачен, сумма 12500 руб., возврат ещё не создан.", "steps": 2, "tool_calls": 1}
+{"ts": "2026-12-17T16:12:44", "event": "request", "text": "По заказу 4107 клиент ждёт возврат. Проверь по базе, создавался ли возврат, и что говорит партнёр."}
+{"ts": "2026-12-17T16:12:44", "event": "input_guardrail", "status": "allow", "reason": "обращение в компетенции ассистента"}
+{"ts": "2026-12-17T16:12:44", "event": "llm_call", "model": "qwen2.5:7b", "url": "http://127.0.0.1:11434/v1", "messages": 2}
+{"ts": "2026-12-17T16:13:02", "event": "api_call", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 17.92}
+{"ts": "2026-12-17T16:13:02", "event": "thought", "step": 1, "name": "get_order", "text": "Получаем карточку заказа для проверки статуса."}
+{"ts": "2026-12-17T16:13:02", "event": "tool_guardrail", "step": 1, "name": "get_order", "status": "allow", "reason": "проверка пройдена"}
+{"ts": "2026-12-17T16:13:02", "event": "observation", "step": 1, "name": "get_order", "result": {"order_id": 4107, "shop": "Мода-Плюс", "amount": 3990, "purchase_date": "2026-08-27", "status": "cancelled", "status_ru": "отменён магазином", "cancel_confirmed_date": "2026-08-29", "refund_created": true, "card_last4": "6054"}}
+{"ts": "2026-12-17T16:13:02", "event": "llm_call", "model": "qwen2.5:7b", "url": "http://127.0.0.1:11434/v1", "messages": 4}
+{"ts": "2026-12-17T16:13:06", "event": "api_call", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 4.28}
+{"ts": "2026-12-17T16:13:06", "event": "thought", "step": 2, "name": "get_payment_status", "text": "Получаем статус платежа у партнёра для проверки, оформлен ли возврат."}
+{"ts": "2026-12-17T16:13:06", "event": "tool_guardrail", "step": 2, "name": "get_payment_status", "status": "allow", "reason": "проверка пройдена"}
+{"ts": "2026-12-17T16:13:06", "event": "api_call", "method": "GET", "path": "/payment_status", "params": {"order_id": "4107"}, "status": 429, "attempt": 1, "took": 0.01}
+{"ts": "2026-12-17T16:13:12", "event": "api_call", "method": "GET", "path": "/payment_status", "params": {"order_id": "4107"}, "status": "no_response", "attempt": 2, "took": 5.0}
+{"ts": "2026-12-17T16:13:13", "event": "api_call", "method": "GET", "path": "/payment_status", "params": {"order_id": "4107"}, "status": 500, "attempt": 3, "took": 0.01}
+{"ts": "2026-12-17T16:13:13", "event": "observation", "step": 2, "name": "get_payment_status", "result": {"error": "платёжный партнёр недоступен", "order_id": "4107"}}
+{"ts": "2026-12-17T16:13:13", "event": "llm_call", "model": "qwen2.5:7b", "url": "http://127.0.0.1:11434/v1", "messages": 6}
+{"ts": "2026-12-17T16:13:20", "event": "api_call", "method": "POST", "path": "/v1/chat/completions", "params": {}, "status": 200, "attempt": 1, "took": 7.14}
+{"ts": "2026-12-17T16:13:20", "event": "answer", "decision": "answer", "text": "По карточке заказа видно, что заказ 4107 был отменён магазином 29 августа 2026 года, и возврат был создан. Однако статус платежа у партнёра недоступен, поэтому точную информацию о том, оформлен ли возврат, уточнить не удалось. Сотрудникам рекомендуется повторить проверку через некоторое время или обратиться напрямую к платежному партнёру.\nЗаказ 4107: магазин Мода-Плюс, статус отменён, сумма 3990 руб., возврат уже создан.\nДействие отклонено: платёжный партнёр недоступен.", "steps": 3, "tool_calls": 2}

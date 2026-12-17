@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Локальная копия шаблона: отдельный sha1-репозиторий, в проект не входит
+starter/
